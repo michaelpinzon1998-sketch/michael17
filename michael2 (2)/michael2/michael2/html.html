@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Nuestra Historia en 3D</title>
+    <style>
+        body { margin: 0; background: #000; overflow: hidden; font-family: 'Arial'; }
+        canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
+        
+        .scene {
+            width: 250px; height: 250px;
+            perspective: 800px;
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            cursor: grab;
+        }
+
+        .cube {
+            width: 100%; height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: rotateX(-20deg) rotateY(20deg);
+            transition: transform 0.1s;
+        }
+
+        .face {
+            position: absolute;
+            width: 250px; height: 250px;
+            border: 2px solid #ff4d6d;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; color: #ff4d6d; font-size: 1.2em;
+            box-shadow: inset 0 0 50px rgba(255, 77, 109, 0.2);
+            overflow: hidden;
+        }
+
+        /* Posicionamiento de caras */
+        .front  { transform: rotateY(0deg) translateZ(125px); }
+        .back   { transform: rotateY(180deg) translateZ(125px); }
+        .right  { transform: rotateY(90deg) translateZ(125px); }
+        .left   { transform: rotateY(-90deg) translateZ(125px); }
+        .top    { transform: rotateX(90deg) translateZ(125px); }
+        .bottom { transform: rotateX(-90deg) translateZ(125px); }
+
+        .face img { width: 100%; height: 100%; object-fit: cover; }
+
+        .ui {
+            position: fixed; bottom: 20px; width: 100%; text-align: center;
+            color: white; z-index: 100; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="heartCanvas"></canvas>
+
+<div class="ui">
+    <h1>Gira nuestro amor ❤️</h1>
+    <p>Arrastra para rotar el cubo</p>
+</div>
+
+<div class="scene" id="scene">
+    <div class="cube" id="cube">
+        <div class="face front">TE</div>
+        <div class="face back">QUIERO</div>
+        <div class="face right">MUCHO</div>
+        <div class="face left">SIEMPRE</div>
+        <div class="face top">❤️</div>
+        <div class="face bottom">✨</div>
+    </div>
+</div>
+
+<script>
+    // --- Lógica del Cubo 3D ---
+    const cube = document.getElementById('cube');
+    let isDragging = false;
+    let startX, startY, rotateX = -20, rotateY = 20;
+
+    document.addEventListener('mousedown', e => { isDragging = true; startX = e.pageX; startY = e.pageY; });
+    document.addEventListener('mousemove', e => {
+        if (!isDragging) return;
+        let dx = e.pageX - startX;
+        let dy = e.pageY - startY;
+        rotateY += dx * 0.5;
+        rotateX -= dy * 0.5;
+        cube.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+        startX = e.pageX; startY = e.pageY;
+    });
+    document.addEventListener('mouseup', () => isDragging = false);
+
+    // --- Motor de Partículas (Canvas) ---
+    const canvas = document.getElementById('heartCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const hearts = [];
+    class Heart {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = canvas.height + 10;
+            this.size = Math.random() * 15 + 5;
+            this.speed = Math.random() * 2 + 1;
+            this.opacity = 1;
+        }
+        draw() {
+            ctx.globalAlpha = this.opacity;
+            ctx.fillStyle = '#ff4d6d';
+            ctx.beginPath();
+            ctx.moveTo(this.x, this.y);
+            ctx.bezierCurveTo(this.x - this.size/2, this.y - this.size/2, this.x - this.size, this.y + this.size/3, this.x, this.y + this.size);
+            ctx.bezierCurveTo(this.x + this.size, this.y + this.size/3, this.x + this.size/2, this.y - this.size/2, this.x, this.y);
+            ctx.fill();
+        }
+        update() {
+            this.y -= this.speed;
+            this.opacity -= 0.005;
+        }
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (hearts.length < 50) hearts.push(new Heart());
+        hearts.forEach((h, i) => {
+            h.update(); h.draw();
+            if (h.opacity <= 0) hearts.splice(i, 1);
+        });
+        requestAnimationFrame(animate);
+    }
+    animate();
+</script>
+</body>
+</html>
